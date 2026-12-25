@@ -1,0 +1,15 @@
+﻿name: diag
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download rootfs
+        run: curl -fsSL -o rootfs.tar.zst https://github.com/qqqqr250/moth-os/releases/download/v13.0.0/moth-13-amd64-rootfs.tar.zst
+      - name: Run chroot diagnostics
+        run: sudo bash scripts/diag.sh
