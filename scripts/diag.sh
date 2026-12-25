@@ -8,6 +8,7 @@ mount -t proc proc "$ROOT/proc"
 mount --rbind /sys "$ROOT/sys"
 mount --rbind /dev "$ROOT/dev"
 install -m 0755 scripts/test_pam.py "$ROOT/tmp/test_pam.py"
+install -m 0755 scripts/test_yami_askpass.py "$ROOT/tmp/test_yami_askpass.py"
 PASS='Moth Test 123!@#'
 printf 'user:%s\n' "$PASS" | chroot "$ROOT" /usr/sbin/chpasswd
 echo "chpasswd rc=$?"
@@ -60,4 +61,8 @@ echo definitely-wrong
 EOS
 chmod 0755 "$ROOT/tmp/yami-runtime/wrong.sh"
 runuser_chroot bash -c 'SUDO_ASKPASS=/tmp/yami-runtime/wrong.sh sudo -k -A true; echo "sudo wrong rc=$?"' || true
+
+
+echo "=== Yami askpass same_user replica ==="
+runuser_chroot /usr/bin/python3 /tmp/test_yami_askpass.py || true
 
