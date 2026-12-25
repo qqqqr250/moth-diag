@@ -31,7 +31,7 @@ echo "=== PAM sudo, correct password ==="
 runuser_chroot /usr/bin/python3 /tmp/test_pam.py sudo "$PASS" || true
 cat > "$ROOT/tmp/yami-runtime/ask.sh" <<'EOS'
 #!/bin/sh
-exec >>/tmp/yami-runtime/askpass.log 2>&1
+{
 echo "called: ruid=$(id -ru) euid=$(id -u) ppid=$PPID"
 ppid=$PPID
 i=1
@@ -44,7 +44,8 @@ while [ "$i" -le 8 ]; do
   ppid=$(awk '{print $4}' "/proc/$ppid/stat" 2>/dev/null) || break
   i=$((i+1))
 done
-printf '%s\n' 'Moth Test 123!@#'
+} >>/tmp/yami-runtime/askpass.log 2>&1
+printf '%s\\n' 'Moth Test 123!@#'
 EOS
 chown 1000:1000 "$ROOT/tmp/yami-runtime/ask.sh"
 chmod 0700 "$ROOT/tmp/yami-runtime/ask.sh"
@@ -59,3 +60,4 @@ echo definitely-wrong
 EOS
 chmod 0755 "$ROOT/tmp/yami-runtime/wrong.sh"
 runuser_chroot bash -c 'SUDO_ASKPASS=/tmp/yami-runtime/wrong.sh sudo -k -A true; echo "sudo wrong rc=$?"' || true
+
