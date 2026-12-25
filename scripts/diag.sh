@@ -45,7 +45,7 @@ while [ "$i" -le 8 ]; do
   i=$((i+1))
 done
 } >>/tmp/yami-runtime/askpass.log 2>&1
-printf '%s\\n' 'Moth Test 123!@#'
+printf '%s\n' 'Moth Test 123!@#'
 EOS
 chown 1000:1000 "$ROOT/tmp/yami-runtime/ask.sh"
 chmod 0700 "$ROOT/tmp/yami-runtime/ask.sh"
