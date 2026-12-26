@@ -1,0 +1,20 @@
+name: vmcheck
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check virtualization
+        run: |
+          uname -a
+          ls -l /dev/kvm || true
+          grep -E -m1 -o 'vmx|svm' /proc/cpuinfo || true
+          nproc
+          free -h
+          df -h /
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils expect socat >/dev/null
+          qemu-system-x86_64 --version | head -1
