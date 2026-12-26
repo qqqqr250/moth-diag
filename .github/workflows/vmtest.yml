@@ -1,4 +1,4 @@
-name: vmtest
+﻿name: vmtest
 
 on:
   workflow_dispatch:
@@ -39,3 +39,7 @@ jobs:
             boot-serial.log
             shot1.png
             shot1.ppm
+            shot2.png
+            shot2.ppm
+            serial1.log
+
