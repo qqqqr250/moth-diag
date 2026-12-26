@@ -15,21 +15,18 @@ jobs:
           sudo apt-get install -y -qq qemu-system-x86 qemu-utils socat python3-pexpect python3-pil >/dev/null
       - name: Download ISO
         run: curl -fsSL -o moth.iso https://github.com/qqqqr250/moth-os/releases/download/v13.0.0/moth-13-amd64-desktop.iso
-      - name: Install MOTH OS Yami and drive wizard
+      - name: Install MOTH OS and repro Yami wizard + keyboard layout
         run: |
           sudo chmod 666 /dev/kvm
-          python3 scripts/vm_yami_test.py
+          python3 scripts/vm_yami_repro.py
       - name: Collect logs
         if: always()
         run: |
-          ls -lh *.png *.ppm *.log 2>/dev/null || true
-          echo "=== serial.log tail ==="
-          tail -n 160 serial.log 2>/dev/null | tr -d '\r' || true
+          ls -lh *.png *.log 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: vm-out
           path: |
             *.png
-            *.ppm
             *.log
