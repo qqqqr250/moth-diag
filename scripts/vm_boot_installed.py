@@ -28,7 +28,7 @@ def start_vm():
     # serial goes to unix socket so we can both log and interact
     cmd = [
         "qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "4096",
-        "-display", "none", "-vga", "std", "-usb", "-device", "usb-tablet",
+        "-display", "none", "-device", "virtio-vga", "-usb", "-device", "usb-tablet",
         "-monitor", "unix:monitor.sock,server=on,wait=off",
         "-serial", "unix:serial.sock,server=on,wait=off",
         "-drive", "file=disk.qcow2,if=virtio,format=qcow2",
@@ -87,3 +87,4 @@ finally:
     try: p.wait(timeout=5)
     except Exception: p.kill()
 print("boot phase done", flush=True)
+
