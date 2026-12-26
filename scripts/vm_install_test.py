@@ -1,15 +1,17 @@
 ﻿#!/usr/bin/env python3
-import os, sys, time, pexpect, socket, subprocess, shutil
+import os, sys, time, pexpect, socket, subprocess, shutil, signal
 
 PASSWORD = "MothPass123"
-LOG = open("install-serial.log", "w", encoding="utf-8", errors="replace")
 
 def sh(cmd):
     print("+", cmd, flush=True)
     subprocess.run(cmd, shell=True, check=True)
 
-sh("rm -f disk.qcow2 install-serial.log && qemu-img create -f qcow2 disk.qcow2 24G >/dev/null")
+sh("rm -f disk.qcow2 install-serial.log boot-serial.log shot*.ppm shot*.png monitor.sock serial.sock")
+sh("qemu-img create -f qcow2 disk.qcow2 24G >/dev/null")
 
+# ---------- phase 1: install from ISO ----------
+LOG = open("install-serial.log", "w", encoding="utf-8", errors="replace")
 cmd = [
     "qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "4096",
     "-display", "none", "-serial", "stdio", "-monitor", "none",
@@ -44,7 +46,6 @@ EOF
     child.sendline(answers)
     child.expect(r"\$ ", timeout=15)
     child.sendline("sudo install-to-disk --answers /tmp/answers --progress /tmp/progress >/tmp/install.out 2>&1; echo INSTALL_RC=$?")
-    # wait for completion marker, streaming dots
     deadline = time.time() + 2400
     while time.time() < deadline:
         try:
@@ -56,17 +57,12 @@ EOF
     else:
         raise RuntimeError("install timeout")
     child.expect(r"\$ ", timeout=20)
-    child.sendline("cat /tmp/progress; echo ---; tail -n 30 /tmp/install.out; echo ---; ls -l /var/log 2>/dev/null | head")
-    time.sleep(2)
+    child.sendline("cat /tmp/progress; echo ---INSTALL-OUT---; tail -n 20 /tmp/install.out")
+    time.sleep(3)
     child.sendline("sudo poweroff -f")
     time.sleep(4)
 except Exception as e:
     print("INSTALL EXC", repr(e), flush=True)
-    try:
-        child.sendline("cat /tmp/progress; echo ---; tail -n 60 /tmp/install.out")
-        time.sleep(3)
-    except Exception:
-        pass
 finally:
     try:
         child.close(force=True)
@@ -74,4 +70,3 @@ finally:
         pass
     LOG.close()
 print("install phase done", flush=True)
-
