@@ -1,0 +1,51 @@
+
+MOTH OS 13 (bookworm)  moth  ttyS0
+moth login: user
+Password: 
+Linux moth 6.1.0-59-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.195-1 (2026-12-16) x86_64
+
+  MOTH OS // 13 (bookworm)
+  ========================
+
+  Desktop:           Yami
+  Session:           starts automatically on tty1 (Ctrl+Alt+F2 for a console)
+  Browser:           Helium
+  Network:           ip -br a ; cat /etc/resolv.conf
+  SSH:               disabled (sudo mothctl ssh on)
+  Encryption:        none
+  Firewall:          default-deny inbound (mothctl firewall list)
+  Low-RAM status:    mothctl mem    (or: sudo zramctl ; free -h)
+  Updates:           sudo apt update && sudo apt upgrade
+  Control center:    mothctl        (sudo mothctl: firewall, ssh, cocoon, lamp)
+  Presets:           mothctl preset list
+  Dim mode:          mothctl dim toggle   (or the panel dim button)
+
+  User: user   (sudo asks for the password)
+  Docs: /usr/share/doc/moth/README.md
+
+Last login: Sat Dec 26 08:19:33 UTC 2026 on tty1
+[?2004h[0;32muser@moth[0m:[0;33m~[0m $ id; echo ---; cat /etc/default/keyboard; echo ---; cat /etc/moth/desktop; ls -la /etc/moth; echo ---; grep '^user:' /etc/passwd; sudo -k true; echo SUDO_RC=$?
+[?2004luid=1000(user) gid=1000(user) groups=1000(user),20(dialout),24(cdrom),27(sudo),29(audio),44(video),46(plugdev),100(users),106(netdev)
+---
+XKBMODEL="pc105"
+XKBLAYOUT="us"
+XKBVARIANT=""
+XKBOPTIONS=""
+BACKSPACE="guess"
+---
+DESKTOP=yami
+total 20
+drwxr-xr-x  2 root root 4096 Dec 26 08:19 .
+drwxr-xr-x 99 root root 4096 Dec 26 08:19 ..
+-rw-r--r--  1 root root   13 Dec 26 08:18 desktop
+-rw-r--r--  1 root root  175 Dec 25 09:54 firewall.allowed
+-rwxr-xr-x  1 root root 1743 Dec 25 09:48 firewall.nft
+-rw-r--r--  1 root root    0 Dec 26 08:19 installed
+---
+user:x:1000:1000::/home/user:/bin/bash
+[sudo] password for user: 
+SUDO_RC=0
+[?2004h[0;32muser@moth[0m:[0;33m~[0m $ echo 'export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1' | sudo tee /etc/profile.d/99-vmtest.sh
+[?2004l[sudo] password for user: 
+export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
+[?2004h[0;32muser@moth[0m:[0;33m~[0m $ 
