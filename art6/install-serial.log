@@ -1,0 +1,40 @@
+
+MOTH OS 13 (bookworm)  moth  ttyS0
+moth login: user
+Password: 
+Linux moth 6.1.0-59-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.195-1 (2026-12-16) x86_64
+
+  MOTH OS // 13 (bookworm) // live
+  ================================
+
+  Desktop:           startx   (Openbox + deshell, needs 512 MB RAM)
+  Browser:           Helium
+  Install to disk:   sudo install-to-disk
+  Wi-Fi:             sudo wifi-connect "SSID" "password"
+  Network status:    ip -br a ; cat /etc/resolv.conf
+  SSH:               disabled (sudo mothctl ssh on)
+  Firewall:          default-deny inbound (mothctl firewall list)
+  Low-RAM status:    mothctl mem     (or: sudo zramctl ; free -h)
+  Dim / Low-Power:   mothctl dim toggle   (or the panel dim button)
+  Control center:    mothctl        (sudo mothctl: firewall, ssh, cocoon, lamp)
+  Presets:           mothctl preset list
+
+  Live user: user / live   (passwordless sudo)
+  Docs:      /usr/share/doc/moth/README.md
+
+[?2004h[0;32muser@moth[0m:[0;33m~[0m $ cat > /tmp/answers <<'EOF'
+[?2004l[?2004h> TARGET=/dev/vda
+[?2004l[?2004h> HOSTNAME=moth
+[?2004l[?2004h> PASSWORD=MothPass123
+[?2004l[?2004h> AUTOLOGIN=1
+[?2004l[?2004h> LOCALE=en_US.UTF-8
+[?2004l[?2004h> LAYOUT=us
+[?2004l[?2004h> DESKTOP=yami
+[?2004l[?2004h> ENABLE_SSH=0
+[?2004l[?2004h> ENCRYPT=0
+[?2004l[?2004h> LUKS_PASS=
+[?2004l[?2004h> EOF
+[?2004l[?2004h[0;32muser@moth[0m:[0;33m~[0m $ 
+[?2004l[?2004h[0;32muser@moth[0m:[0;33m~[0m $ sudo install-to-disk --answers /tmp/answers --progress /tmp/progress >/tmp/install.out 2>&1; echo INSTALL_RC=$?
+[?2004lINSTALL_RC=0
+[?2004h[0;32muser@moth[0m:[0;33m~[0m $ 

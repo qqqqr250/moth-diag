@@ -1,0 +1,6 @@
+
+MOTH OS 13 (bookworm)  moth  ttyS0
+moth login: 
+moth login: id; echo ---; ps -eo pid,ppid,user,comm,args | grep -E 'yami|sudo|sway|install' | grep -v grep; echo ---; ls -la /run/user/1000 2>&1 | head -30; echo ---; ls -la /home/user/.local/state/yami 2>&1; echo ---; ls -la /home/user/.cache/yami 2>&1; echo ---; tail -n 30 /home/user/.cache/yami/install.log 2>&1
+echo ===JOURNAL===; journalctl -b --no-pager -n 120 2>&1 | tail -n 120
+echo ===DONE===
