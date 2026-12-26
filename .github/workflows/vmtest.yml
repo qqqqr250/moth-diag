@@ -12,7 +12,7 @@ jobs:
       - name: Install QEMU and pexpect
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-system-x86 qemu-utils python3-pexpect python3-pil >/dev/null
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils socat python3-pexpect python3-pil >/dev/null
       - name: Download ISO
         run: curl -fsSL -o moth.iso https://github.com/qqqqr250/moth-os/releases/download/v13.0.0/moth-13-amd64-desktop.iso
       - name: Install MOTH OS Yami into disk
@@ -41,5 +41,8 @@ jobs:
             shot1.ppm
             shot2.png
             shot2.ppm
+            qemu-1.log
+            qemu-2.log
             serial1.log
+
 

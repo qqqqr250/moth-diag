@@ -1,6 +1,5 @@
 ﻿#!/usr/bin/env python3
-import os, sys, time, socket, subprocess, shutil
-from pexpect.fdpexpect import fdspawn
+import os, sys, time, socket, subprocess, shutil, pexpect
 
 PASSWORD = "MothPass123"
 
@@ -23,8 +22,8 @@ def mon_cmd(mon, cmd):
     mon.setblocking(True)
     return data.decode(errors="replace")
 
-def start_vm():
-    for f in ["boot-serial.log", "monitor.sock", "serial.sock"]:
+def start_vm(tag):
+    for f in ["monitor.sock", "serial.sock"]:
         try: os.remove(f)
         except FileNotFoundError: pass
     cmd = [
@@ -36,21 +35,16 @@ def start_vm():
         "-netdev", "user,id=n0", "-device", "virtio-net-pci,netdev=n0",
         "-no-reboot",
     ]
-    print("starting installed VM", flush=True)
-    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-    return p
+    print(f"starting installed VM ({tag})", flush=True)
+    err = open(f"qemu-{tag}.log", "w")
+    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=err, stderr=subprocess.STDOUT)
+    return p, err
 
-def connect_serial(path="serial.sock", timeout=60):
-    deadline = time.time() + timeout
-    while True:
-        try:
-            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            s.connect(path)
-            return s
-        except OSError:
-            s.close()
-            if time.time() > deadline: raise
-            time.sleep(0.2)
+def serial_pexpect(tag, logname, timeout=90):
+    logf = open(logname, "w", encoding="utf-8", errors="replace")
+    child = pexpect.spawn("socat", ["UNIX-CONNECT:serial.sock", "STDIO"], encoding="utf-8", codec_errors="replace", timeout=timeout, echo=False)
+    child.logfile_read = logf
+    return child, logf
 
 def snapshot(p, mon, name):
     out = mon_cmd(mon, f"screendump /tmp/{name}.ppm")
@@ -60,14 +54,12 @@ def snapshot(p, mon, name):
     subprocess.run(["python3", "-c", f"from PIL import Image; im=Image.open('{name}.ppm'); print('{name}', im.size); im.save('{name}.png')"], check=False)
 
 # ---------- first boot: inspect and configure VM-only renderer env ----------
-p = start_vm()
+p, qerr = start_vm("1")
 try:
-    logf = open("serial1.log", "wb")
-    time.sleep(2)
-    s = connect_serial()
-    child = fdspawn(s, encoding="utf-8", codec_errors="replace", timeout=120)
-    child.logfile_read = logf
-    child.expect([r"moth login:", r"login:"], timeout=90)
+    time.sleep(3)
+    child, logf = serial_pexpect("1", "serial1.log")
+    child.expect([r"moth login:", r"login:"], timeout=120)
+    print("got login prompt", flush=True)
     child.sendline("user")
     child.expect([r"Password:", r"password:"], timeout=20)
     child.sendline(PASSWORD)
@@ -95,8 +87,9 @@ try:
     except Exception: pass
     logf.close()
 finally:
+    qerr.close()
     try:
-        p.wait(timeout=20)
+        p.wait(timeout=25)
     except Exception:
         p.terminate()
         try: p.wait(timeout=5)
@@ -104,33 +97,32 @@ finally:
 print("first boot done", flush=True)
 
 # ---------- second boot: screenshot Yami ----------
-p = start_vm()
+p, qerr = start_vm("2")
 try:
-    time.sleep(2)
-    s = connect_serial()
-    logf = open("boot-serial.log", "wb")
-    child = fdspawn(s, encoding="utf-8", codec_errors="replace", timeout=120)
-    child.logfile_read = logf
-    # wait for ttyS0 login prompt, meaning boot finished
+    time.sleep(3)
+    child, logf = serial_pexpect("2", "boot-serial.log")
     try:
-        child.expect([r"moth login:", r"login:"], timeout=90)
+        child.expect([r"moth login:", r"login:"], timeout=120)
+        print("second boot reached login prompt", flush=True)
     except Exception as e:
         print("no serial login prompt:", repr(e), flush=True)
     print("waiting for Yami startup", flush=True)
-    time.sleep(35)
+    time.sleep(40)
     mon = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     mon.connect("monitor.sock")
     time.sleep(0.5)
     try: mon.recv(65536)
     except Exception: pass
     snapshot(p, mon, "shot1")
-    time.sleep(12)
+    time.sleep(15)
     snapshot(p, mon, "shot2")
     print("status:", mon_cmd(mon, "info status").strip(), flush=True)
     mon.close()
-    child.close(force=True)
+    try: child.close(force=True)
+    except Exception: pass
     logf.close()
 finally:
+    qerr.close()
     p.terminate()
     try: p.wait(timeout=5)
     except Exception: p.kill()
