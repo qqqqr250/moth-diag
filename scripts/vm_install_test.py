@@ -2,7 +2,7 @@
 import os, sys, time, pexpect, socket, subprocess, shutil
 
 PASSWORD = "MothPass123"
-LOG = open("install-serial.log", "wb")
+LOG = open("install-serial.log", "w", encoding="utf-8", errors="replace")
 
 def sh(cmd):
     print("+", cmd, flush=True)
@@ -74,3 +74,4 @@ finally:
         pass
     LOG.close()
 print("install phase done", flush=True)
+
