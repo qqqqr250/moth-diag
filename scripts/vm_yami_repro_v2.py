@@ -32,6 +32,14 @@ class QMP:
         self.s.connect(path)
         self.f = self.s.makefile("rwb")
         self.cmd("qmp_capabilities")
+        mice = self.cmd("query-mice").get("return", [])
+        abs_idx = [m["index"] for m in mice if m.get("absolute")]
+        print("mice before select:", mice, "absolute indexes:", abs_idx, flush=True)
+        if not abs_idx:
+            raise RuntimeError("no absolute pointer device in QEMU")
+        r = self.cmd("human-monitor-command", {"command-line": f"mouse_set {abs_idx[0]}"})
+        print("mouse_set", abs_idx[0], "->", r, flush=True)
+        print("mice after select:", self.cmd("query-mice").get("return", []), flush=True)
 
     def cmd(self, execute, arguments=None):
         msg = {"execute": execute}
