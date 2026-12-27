@@ -33,13 +33,29 @@ class QMP:
         self.f = self.s.makefile("rwb")
         self.cmd("qmp_capabilities")
         mice = self.cmd("query-mice").get("return", [])
-        abs_idx = [m["index"] for m in mice if m.get("absolute")]
-        print("mice before select:", mice, "absolute indexes:", abs_idx, flush=True)
-        if not abs_idx:
-            raise RuntimeError("no absolute pointer device in QEMU")
-        r = self.cmd("human-monitor-command", {"command-line": f"mouse_set {abs_idx[0]}"})
-        print("mouse_set", abs_idx[0], "->", r, flush=True)
-        print("mice after select:", self.cmd("query-mice").get("return", []), flush=True)
+        # query-mice also lists QEMU's vmmouse for the VMware backdoor, which
+        # Linux guests normally do not drive. Pick the USB/HID tablet that
+        # sway/libinput actually uses; mouse_set makes it the first handler
+        # so both absolute motion and button events go to the same device.
+        abs_mice = [m for m in mice if m.get("absolute")]
+        preferred = [
+            m for m in abs_mice
+            if "tablet" in m.get("name", "").lower()
+            and "vmmouse" not in m.get("name", "").lower()
+        ] or [
+            m for m in abs_mice
+            if "vmmouse" not in m.get("name", "").lower()
+        ]
+        print("mice before select:", mice, "preferred:", preferred, flush=True)
+        if not preferred:
+            raise RuntimeError("no absolute tablet pointer device in QEMU")
+        idx = preferred[0]["index"]
+        r = self.cmd("human-monitor-command", {"command-line": f"mouse_set {idx}"})
+        print("mouse_set", idx, preferred[0]["name"], "->", r, flush=True)
+        after = self.cmd("query-mice").get("return", [])
+        print("mice after select:", after, flush=True)
+        if not any(m.get("current") and m.get("index") == idx for m in after):
+            raise RuntimeError(f"mouse_set {idx} did not become current")
 
     def cmd(self, execute, arguments=None):
         msg = {"execute": execute}
