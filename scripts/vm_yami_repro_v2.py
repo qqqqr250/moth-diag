@@ -118,7 +118,7 @@ def serial_login(child, user="user", password=PASSWORD, timeout=40):
     child.expect([r"user@[^\r\n]*\$ ", r"# "], timeout=30)
 
 
-def serial_script(child, script, tag, timeout=40, done="__DONE__"):
+def serial_script(child, script, tag, timeout=40, done=r"__END_\d+__"):
     """Upload a small shell script over the serial console and run it."""
     b64 = base64.b64encode(script.encode()).decode()
     child.sendline(f"echo {b64} | base64 -d > /tmp/diag.sh")
@@ -252,12 +252,13 @@ def phase_a():
         diag = (
             "ls -l /etc/profile.d/99-vmtest.sh\n"
             "cat /etc/profile.d/99-vmtest.sh\n"
-            "sudo -k true\n"
-            "echo SUDO_RC=$?\n"
+            "grep -n '^user:' /etc/passwd\n"
         )
         serial_script(child, diag, "a1")
         child.sendline("sudo -k poweroff -f; echo BYE")
-        time.sleep(3)
+        child.expect([r"\[sudo\] password for user:"], timeout=15)
+        child.sendline(PASSWORD)
+        time.sleep(4)
         try:
             child.close(force=True)
         except Exception:
