@@ -18,7 +18,7 @@ jobs:
       - name: Install MOTH OS and repro Yami wizard + keyboard layout
         run: |
           sudo chmod 666 /dev/kvm
-          python3 scripts/vm_yami_repro.py
+          python3 scripts/vm_yami_repro_v2.py --phase-a-only
       - name: Collect logs
         if: always()
         run: |
