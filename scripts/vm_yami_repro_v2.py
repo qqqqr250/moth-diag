@@ -309,15 +309,42 @@ def phase_a():
                 qmp.shot(f"a{i:02d}_step{i}")
         time.sleep(1.0)
         qmp.shot("a12_modules")
+
+        # Drive clicks through sway IPC from the serial shell. QMP button
+        # events were routed to the fullscreen dim layer surface even though
+        # hover motion hit the settings surface, so use sway 1.8's
+        # "seat <name> cursor set/press/release" commands instead.
+        serial, slog = serial_connect("a-serial2.log")
+        serial_login(serial)
+        serial.sendline(
+            "export XDG_RUNTIME_DIR=/run/user/1000 "
+            "SWAYSOCK=$(ls /run/user/1000/sway-ipc.*.sock 2>/dev/null | head -n1); "
+            "echo SWAYSOCK=$SWAYSOCK; swaymsg -t get_version"
+        )
+        serial.expect([r"user@[^\r\n]*\$ "], timeout=20)
+        print("sway IPC ready", flush=True)
+
+        def sway(cmd, wait=0.6):
+            print("swaymsg:", cmd, flush=True)
+            serial.sendline(f"swaymsg '{cmd}'")
+            serial.expect([r"user@[^\r\n]*\$ "], timeout=15)
+            time.sleep(wait)
+
+        def sway_click(x, y):
+            print(f"sway click {x},{y}", flush=True)
+            sway(f"seat seat0 cursor set {x} {y}", 0.6)
+            sway("seat seat0 cursor press button1", 0.2)
+            sway("seat seat0 cursor release button1", 0.6)
+
         # hover, then click directly on the yami-greet row (col 1, row 2)
-        qmp.move(655, 376)
-        time.sleep(1.5)
+        sway("seat seat0 cursor set 655 376", 1.2)
+        time.sleep(0.5)
         qmp.shot("a13_modules_hover")
-        qmp.click(657, 378, settle=1.0)
-        time.sleep(1.5)
+        sway_click(657, 378)
+        time.sleep(1.2)
         qmp.shot("a14_modules_toggled")
-        # click the sudo password field
-        qmp.click(455, 481, settle=1.0)
+        # click the sudo password field that appears under the module rows
+        sway_click(455, 481)
         time.sleep(0.4)
         qmp.shot("a15_field_focus")
         qmp.type_text(WRONG)
@@ -334,10 +361,12 @@ def phase_a():
         qmp.shot("a19_correct_2s")
         time.sleep(10)
         qmp.shot("a20_correct_12s")
+        time.sleep(20)
+        qmp.shot("a21_correct_32s")
+        time.sleep(20)
+        qmp.shot("a22_correct_52s")
 
-        # serial diagnostics
-        serial, slog = serial_connect("a-serial2.log")
-        serial_login(serial)
+        # serial diagnostics (same shell)
         diag = r"""echo __DIAG__
 id
 echo ---PS---
