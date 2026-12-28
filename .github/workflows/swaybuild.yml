@@ -1,0 +1,65 @@
+name: swaybuild
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sway:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: qqqqr250/moth-os-build
+          ref: main
+          path: build
+      - name: Install debootstrap
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq debootstrap debian-archive-keyring patch xz-utils >/dev/null
+      - name: Build patched sway
+        working-directory: build
+        run: |
+          set -o pipefail
+          sudo env DEBIAN_FRONTEND=noninteractive PATH="$PATH" ./scripts/build-sway.sh amd64 /tmp/sway-out 2>&1 | tee /tmp/build-sway.log
+      - name: Inspect package
+        if: always()
+        run: |
+          ls -lh /tmp/sway-out || true
+          if ls /tmp/sway-out/sway_*.deb >/dev/null 2>&1; then
+            dpkg-deb -I /tmp/sway-out/sway_*.deb | head -n 30
+            dpkg-deb -c /tmp/sway-out/sway_*.deb | grep -E 'bin/sway$|swaymsg$'
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sway-build
+          path: |
+            /tmp/sway-out/*.deb
+            /tmp/build-sway.log
+
+  layoutdebug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install QEMU and pexpect
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils socat python3-pexpect python3-pil >/dev/null
+      - name: Download ISO
+        run: curl -fsSL -o moth.iso https://github.com/qqqqr250/moth-os/releases/download/v13.0.0/moth-13-amd64-desktop.iso
+      - name: Debug runtime keyboard layout in sway
+        run: |
+          sudo chmod 666 /dev/kvm
+          python3 scripts/vm_layout_debug.py
+      - name: Collect logs
+        if: always()
+        run: |
+          ls -lh *.log 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layout-debug
+          path: |
+            *.log
