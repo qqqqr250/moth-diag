@@ -15,10 +15,10 @@ jobs:
           sudo apt-get install -y -qq qemu-system-x86 qemu-utils socat python3-pexpect python3-pil >/dev/null
       - name: Download ISO
         run: curl -fsSL -o moth.iso https://github.com/qqqqr250/moth-os/releases/download/v13.0.0/moth-13-amd64-desktop.iso
-      - name: Install MOTH OS and repro Yami wizard + keyboard layout
+      - name: Install MOTH OS and run Yami v4 + keyboard layout diagnostics
         run: |
           sudo chmod 666 /dev/kvm
-          python3 scripts/vm_yami_repro_v2.py --phase-a-only
+          python3 scripts/vm_diag_v4.py
       - name: Collect logs
         if: always()
         run: |
