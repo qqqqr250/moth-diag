@@ -137,13 +137,13 @@ echo {PASSWORD} | sudo -S -p '' env SWAYSOCK=$s XDG_RUNTIME_DIR=/run/user/1000 m
 echo "moth_language_ru_rc=$?"
 cat /etc/default/keyboard
 sleep 1
-SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | grep -E 'xkb_layout_names|xkb_active_layout|xkb_options|xkb_variant' | head -n 8
+SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | python3 -c 'import json,sys; a=json.load(sys.stdin); [print("KB", k.get("name"), "layouts=", k.get("xkb_layout_names"), "idx=", k.get("xkb_active_layout_index"), "active=", k.get("xkb_active_layout_name"), "variant=", repr(k.get("xkb_variant")), "options=", repr(k.get("xkb_options"))) for k in a if k.get("type")=="keyboard"]'
 echo ---RUNTIME_LAYOUT_US---
 echo {PASSWORD} | sudo -S -p '' env SWAYSOCK=$s XDG_RUNTIME_DIR=/run/user/1000 moth-language en_US.UTF-8 us
 echo "moth_language_us_rc=$?"
 cat /etc/default/keyboard
 sleep 1
-SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | grep -E 'xkb_layout_names|xkb_active_layout|xkb_options|xkb_variant' | head -n 8
+SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | python3 -c 'import json,sys; a=json.load(sys.stdin); [print("KB", k.get("name"), "layouts=", k.get("xkb_layout_names"), "idx=", k.get("xkb_active_layout_index"), "active=", k.get("xkb_active_layout_name"), "variant=", repr(k.get("xkb_variant")), "options=", repr(k.get("xkb_options"))) for k in a if k.get("type")=="keyboard"]'
 """)
         v2.serial_script(serial, diag, "a2", timeout=50)
         time.sleep(1)
@@ -205,7 +205,10 @@ EOF
         serial.sendline(f"echo {b64} | base64 -d > /tmp/setup.sh")
         serial.expect([r"user@[^\r\n]*\$ "], timeout=10)
         serial.sendline("sudo -S -p '' bash /tmp/setup.sh")
-        serial.expect([r"\[sudo\] password for user:|Password:"], timeout=10)
+        # -S with an empty prompt (-p '') prints nothing, and the system locale
+        # is Russian here, so never wait for an English sudo prompt: feed the
+        # password to stdin after a short pause, then wait for the shell.
+        time.sleep(1.0)
         serial.sendline(PASSWORD)
         serial.expect([r"user@[^\r\n]*\$ "], timeout=20)
         print("setup done", flush=True)
@@ -278,23 +281,23 @@ echo
 echo ---SWITCH_NEXT---
 SWAYSOCK=$s swaymsg 'input type:keyboard xkb_switch_layout next' 2>&1
 sleep 1
-SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | grep -E 'xkb_active_layout|xkb_layout_names' | head -n 6
+SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | python3 -c 'import json,sys; a=json.load(sys.stdin); [print("KB", k.get("name"), "layouts=", k.get("xkb_layout_names"), "idx=", k.get("xkb_active_layout_index"), "active=", k.get("xkb_active_layout_name"), "variant=", repr(k.get("xkb_variant")), "options=", repr(k.get("xkb_options"))) for k in a if k.get("type")=="keyboard"]'
 echo ---SWITCH_PREV---
 SWAYSOCK=$s swaymsg 'input type:keyboard xkb_switch_layout prev' 2>&1
 sleep 1
-SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | grep -E 'xkb_active_layout|xkb_layout_names' | head -n 6
+SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | python3 -c 'import json,sys; a=json.load(sys.stdin); [print("KB", k.get("name"), "layouts=", k.get("xkb_layout_names"), "idx=", k.get("xkb_active_layout_index"), "active=", k.get("xkb_active_layout_name"), "variant=", repr(k.get("xkb_variant")), "options=", repr(k.get("xkb_options"))) for k in a if k.get("type")=="keyboard"]'
 echo ---RUNTIME_LAYOUT_DE---
 echo {PASSWORD} | sudo -S -p '' env SWAYSOCK=$s XDG_RUNTIME_DIR=/run/user/1000 moth-language ru_RU.UTF-8 de
 echo "moth_language_de_rc=$?"
 cat /etc/default/keyboard
 sleep 1
-SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | grep -E 'xkb_layout_names|xkb_active_layout|xkb_options' | head -n 6
+SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | python3 -c 'import json,sys; a=json.load(sys.stdin); [print("KB", k.get("name"), "layouts=", k.get("xkb_layout_names"), "idx=", k.get("xkb_active_layout_index"), "active=", k.get("xkb_active_layout_name"), "variant=", repr(k.get("xkb_variant")), "options=", repr(k.get("xkb_options"))) for k in a if k.get("type")=="keyboard"]'
 echo ---RUNTIME_LAYOUT_RU---
 echo {PASSWORD} | sudo -S -p '' env SWAYSOCK=$s XDG_RUNTIME_DIR=/run/user/1000 moth-language ru_RU.UTF-8 ru
 echo "moth_language_ru_rc=$?"
 cat /etc/default/keyboard
 sleep 1
-SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | grep -E 'xkb_layout_names|xkb_active_layout|xkb_options' | head -n 6
+SWAYSOCK=$s swaymsg -t get_inputs 2>&1 | python3 -c 'import json,sys; a=json.load(sys.stdin); [print("KB", k.get("name"), "layouts=", k.get("xkb_layout_names"), "idx=", k.get("xkb_active_layout_index"), "active=", k.get("xkb_active_layout_name"), "variant=", repr(k.get("xkb_variant")), "options=", repr(k.get("xkb_options"))) for k in a if k.get("type")=="keyboard"]'
 echo ---YAMI_CFG---
 grep -n -E 'kbLayout|kbVariant|kbSwitch' /home/user/.config/yami/shell.json 2>&1 | head -n 10
 """)
