@@ -28,15 +28,16 @@ jobs:
           ls -lh /tmp/sway-out
       - name: Download ISO (13.0.4)
         run: curl -fsSL -o moth.iso https://github.com/qqqqr250/moth-os/releases/download/v13.0.4/moth-13-amd64-desktop.iso
-      - name: Serve patched sway deb to the QEMU guest
-        run: |
-          cd /tmp/sway-out
-          nohup python3 -m http.server 8000 --bind 0.0.0.0 >/tmp/httpd.log 2>&1 &
-          sleep 1
-          curl -fsSI http://127.0.0.1:8000/sway_1.7-6+moth2_amd64.deb | head -n 3
       - name: Verify patched sway in QEMU (layout switching)
         run: |
           sudo chmod 666 /dev/kvm
+          # GitHub Actions kills background processes when a step ends, so the
+          # local HTTP server serving the deb must live in this same step.
+          (cd /tmp/sway-out && exec python3 -m http.server 8000 --bind 0.0.0.0) >/tmp/httpd.log 2>&1 &
+          srv=$!
+          trap 'kill $srv 2>/dev/null || true' EXIT
+          sleep 1
+          curl -fsSI http://127.0.0.1:8000/sway_1.7-6+moth2_amd64.deb | head -n 3
           python3 scripts/vm_sway_verify.py
       - name: Collect logs
         if: always()
@@ -50,4 +51,5 @@ jobs:
           path: |
             *.log
             /tmp/build-sway.log
+            /tmp/httpd.log
             /tmp/sway-out/*.deb
