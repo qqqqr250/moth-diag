@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Verify the patched sway (1.7-6+moth2) fixes layout switching with grouped keyboards.
+"""Verify the patched sway (1.7-6+moth2) shipped in the MOTH OS 13.0.7 ISO.
 
 Installs MOTH OS from the downloaded ISO with the Yami desktop (en_US / us),
-replaces the ISO's moth1 sway package with the newly built moth2 deb served
-over HTTP from the CI host, boots into the Yami/sway session and exercises
-runtime layout switching (moth-language + xkb_switch_layout next/prev).
+checks the installer put the patched sway package in place, boots into the
+Yami/sway session and exercises runtime layout switching (moth-language +
+xkb_switch_layout next/prev) with grouped keyboard devices.
 """
 import base64
 import os
@@ -16,8 +16,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vm_yami_repro_v2 as v2  # noqa: E402
 
 PASSWORD = v2.PASSWORD
-DEB_NAME = "sway_1.7-6+moth2_amd64.deb"
-DEB_URL = f"http://10.0.2.2:8000/{DEB_NAME}"
 
 STATE_RE = re.compile(r"^STATE (.+)$")
 
@@ -49,8 +47,8 @@ def main():
     print("=== installing MOTH OS (yami, en_US, us, autologin) ===", flush=True)
     v2.install_from_iso("s", v2.answers_text())
 
-    # ---- boot 1: VM renderer env + install patched sway deb ----
-    print("=== boot 1: installing patched sway ===", flush=True)
+    # ---- boot 1: VM renderer env + confirm the ISO's patched sway ----
+    print("=== boot 1: setting VM renderer env and checking shipped sway ===", flush=True)
     p, qerr = v2.start_vm([], "s1")
     serial = slog = None
     try:
@@ -61,12 +59,9 @@ def main():
 set -x
 printf '%s\\n' 'export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1' > /tmp/99-vmtest.sh
 echo {PASSWORD} | sudo -S -p '' install -m 0644 /tmp/99-vmtest.sh /etc/profile.d/99-vmtest.sh
-wget -q {DEB_URL} -O /tmp/sway.deb || curl -fsSL {DEB_URL} -o /tmp/sway.deb
-ls -l /tmp/sway.deb
-echo {PASSWORD} | sudo -S -p '' dpkg -i /tmp/sway.deb
-echo dpkg_rc=$?
 dpkg-query -W -f='sway_version=${{Version}}\\n' sway
 sway --version
+ls -l /usr/share/moth/packages/sway.deb
 """)
         print("boot1 diag rc:", rc, flush=True)
         time.sleep(1)
@@ -105,7 +100,7 @@ state() {{
 echo ---INITIAL---
 state
 echo ---MOTH_LANGUAGE_RU---
-echo {PASSWORD} | sudo -S -p '' env SWAYSOCK=$s XDG_RUNTIME_DIR=/run/user/1000 moth-language ru
+echo {PASSWORD} | sudo -S -p '' env SWAYSOCK=$s XDG_RUNTIME_DIR=/run/user/1000 moth-language ru_RU.UTF-8 ru
 echo moth_language_rc=$?
 sleep 1
 state
@@ -122,7 +117,7 @@ SWAYSOCK=$s swaymsg input type:keyboard xkb_switch_layout prev; echo prev_rc=$?
 sleep 1
 state
 echo ---MOTH_LANGUAGE_US---
-echo {PASSWORD} | sudo -S -p '' env SWAYSOCK=$s XDG_RUNTIME_DIR=/run/user/1000 moth-language us
+echo {PASSWORD} | sudo -S -p '' env SWAYSOCK=$s XDG_RUNTIME_DIR=/run/user/1000 moth-language en_US.UTF-8 us
 echo moth_language_us_rc=$?
 sleep 1
 state
@@ -148,7 +143,7 @@ state
     log2 = read_log("s-serial2.log")
     print("=== BOOT 1 sway version lines ===", flush=True)
     for line in log1.splitlines():
-        if any(k in line for k in ("sway_version=", "dpkg_rc=", "sway.deb", "Version", "1.7-6")):
+        if any(k in line for k in ("sway_version=", "sway.deb", "Version", "1.7-6")):
             print(line[:240], flush=True)
     st = states(log2)
     print("=== STATES ===", flush=True)
@@ -156,8 +151,8 @@ state
         print(i, s, flush=True)
 
     ok = True
-    if "sway_version=1.7-6+moth2" not in log1 or "dpkg_rc=0" not in log1:
-        print("FAIL: patched sway deb was not installed cleanly", flush=True)
+    if "sway_version=1.7-6+moth2" not in log1:
+        print("FAIL: MOTH OS 13.0.7 did not install patched sway 1.7-6+moth2", flush=True)
         ok = False
     if len(st) < 6:
         print(f"FAIL: expected 6 keyboard states, saw {len(st)}", flush=True)
@@ -178,11 +173,11 @@ state
         g = states(log2)
         initial, ru, n1, n2, p1, us = (parse_state(x) for x in g[:6])
         print("initial:", initial, flush=True)
-        print("after moth-language ru:", ru, flush=True)
+        print("after moth-language ru_RU.UTF-8 ru:", ru, flush=True)
         print("after next 1:", n1, flush=True)
         print("after next 2:", n2, flush=True)
         print("after prev 1:", p1, flush=True)
-        print("after moth-language us:", us, flush=True)
+        print("after moth-language en_US.UTF-8 us:", us, flush=True)
 
         def all_keyboards_ru(x):
             return all(len(l) == 2 and i == 1 for (_, l, i, _) in x)
@@ -193,10 +188,10 @@ state
             print("FAIL: initial layout is not a single us layout at index 0", flush=True)
             ok = False
         if not all_keyboards_ru(ru):
-            print("FAIL: moth-language ru did not produce [us, ru] at index 0 (or 1) consistently", flush=True)
+            print("FAIL: moth-language ru_RU.UTF-8 ru did not produce [us, ru] at index 0 (or 1) consistently", flush=True)
             # Do not fail solely on the active index here; next checks need idx 0.
         if not all(len(l) == 2 for (_, l, i, _) in ru):
-            print("FAIL: moth-language ru did not set two layouts on every keyboard", flush=True)
+            print("FAIL: moth-language ru_RU.UTF-8 ru did not set two layouts on every keyboard", flush=True)
             ok = False
         # After ru, active index may be 0; next must move to 1 on every keyboard.
         start_idx = ru[0][2] if ru else 0
@@ -211,7 +206,7 @@ state
             print(f"FAIL: xkb_switch_layout prev did not move every keyboard to index {expect1}", flush=True)
             ok = False
         if not all_keyboards_us_only(us):
-            print("FAIL: moth-language us did not restore the single us layout", flush=True)
+            print("FAIL: moth-language en_US.UTF-8 us did not restore the single us layout", flush=True)
             ok = False
     print("RESULT:", "PASS" if ok else "FAIL", flush=True)
     sys.exit(0 if ok else 1)

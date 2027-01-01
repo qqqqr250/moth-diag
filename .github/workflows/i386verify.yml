@@ -13,9 +13,9 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-system-x86 qemu-utils socat python3-pexpect python3-pil >/dev/null
-      - name: Download MOTH OS 13.0.4 i386 ISO
-        run: curl -fsSL -o moth.iso https://github.com/qqqqr250/moth-os/releases/download/v13.0.4/moth-13-i386-desktop.iso
-      - name: Verify MOTH OS 13.0.4 i386 (live, desktop, BIOS install, installed boot)
+      - name: Download MOTH OS 13.0.7 i386 desktop ISO
+        run: curl -fsSL -o moth.iso https://github.com/qqqqr250/moth-os/releases/download/v13.0.7/moth-13-i386-desktop.iso
+      - name: Verify MOTH OS 13.0.7 i386 (live, desktop, BIOS install, installed boot)
         run: |
           sudo chmod 666 /dev/kvm
           python3 scripts/vm_i386_verify.py

@@ -6,50 +6,27 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 70
     steps:
       - name: Checkout diagnostic scripts
         uses: actions/checkout@v4
-      - name: Checkout MOTH OS build tree
-        uses: actions/checkout@v4
-        with:
-          repository: qqqqr250/moth-os-build
-          ref: main
-          path: build
-      - name: Install build and QEMU dependencies
+      - name: Install QEMU and pexpect
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq debootstrap debian-archive-keyring patch xz-utils qemu-system-x86 qemu-utils socat python3-pexpect python3-pil >/dev/null
-      - name: Build patched sway (both patches)
-        working-directory: build
-        run: |
-          set -o pipefail
-          sudo env DEBIAN_FRONTEND=noninteractive PATH="$PATH" ./scripts/build-sway.sh amd64 /tmp/sway-out 2>&1 | tee /tmp/build-sway.log
-          ls -lh /tmp/sway-out
-      - name: Download ISO (13.0.4)
-        run: curl -fsSL -o moth.iso https://github.com/qqqqr250/moth-os/releases/download/v13.0.4/moth-13-amd64-desktop.iso
-      - name: Verify patched sway in QEMU (layout switching)
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils socat python3-pexpect python3-pil >/dev/null
+      - name: Download MOTH OS 13.0.7 amd64 desktop ISO
+        run: curl -fsSL -o moth.iso https://github.com/qqqqr250/moth-os/releases/download/v13.0.7/moth-13-amd64-desktop.iso
+      - name: Verify shipped sway 1.7-6+moth2 in QEMU (grouped keyboard layout switching)
         run: |
           sudo chmod 666 /dev/kvm
-          # GitHub Actions kills background processes when a step ends, so the
-          # local HTTP server serving the deb must live in this same step.
-          (cd /tmp/sway-out && exec python3 -m http.server 8000 --bind 0.0.0.0) >/tmp/httpd.log 2>&1 &
-          srv=$!
-          trap 'kill $srv 2>/dev/null || true' EXIT
-          sleep 1
-          curl -fsSI http://127.0.0.1:8000/sway_1.7-6+moth2_amd64.deb | head -n 3
           python3 scripts/vm_sway_verify.py
       - name: Collect logs
         if: always()
         run: |
-          ls -lh *.log /tmp/build-sway.log 2>/dev/null || true
-          tail -n 30 /tmp/build-sway.log || true
+          ls -lh *.log 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: sway-verify
           path: |
             *.log
-            /tmp/build-sway.log
-            /tmp/httpd.log
-            /tmp/sway-out/*.deb

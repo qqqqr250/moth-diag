@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""OldDeb 12.5.0 -> MOTH OS 13.0.4 in-place apt upgrade verification.
+"""OldDeb 12.5.0 -> MOTH OS 13.0.7 in-place apt upgrade verification.
 
 1. Boot the published v12.5.0 amd64 desktop ISO, install it to disk (BIOS),
    boot the installed OldDeb system and record its 12.x state.
 2. Enable the legacy 12.x apt source (if not already present), seed the 12.x
    state markers (firewall ruleset, allowed list, desktop, installed), then run
-   the documented `sudo apt update && sudo apt upgrade`.
-3. Verify the upgrade reached 13.0.4, all transitional olddeb-* packages are
+   the documented `sudo apt update && sudo apt upgrade` using the apt CLI
+   (which installs new dependency packages, unlike apt-get upgrade).
+3. Verify the upgrade reached 13.0.7, all transitional olddeb-* packages are
    present, state migrated to /etc/moth, old apt/keyring/profile/xinit files
    were cleaned up, the signed repository key still verifies, and the
    amd64-only moth-tv package is available.
@@ -138,7 +139,7 @@ def qmp_shot(name):
 def parse_kv(text, pkg_prefix=None):
     kv = {}
     pkgs = {}
-    for raw in text.splitlines():
+    for raw in text.split("\n"):
         line = raw.strip().replace("\r", "")
         m = re.match(r"^(?:OLD_|NEW_|REBOOT_)?PKG (\S+) (.*)$", line)
         if m:
@@ -186,7 +187,7 @@ set +e
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -o Acquire::Retries=3 > /tmp/update.log 2>&1
 echo "UPDATE_RC=$?"
-apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade > /tmp/upgrade.log 2>&1
+apt -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade > /tmp/upgrade.log 2>&1
 echo "UPGRADE_RC=$?"
 echo "UPDATE_TAIL=$(tail -n 8 /tmp/update.log | tr '\n' '|')"
 echo "UPGRADE_TAIL=$(tail -n 30 /tmp/upgrade.log | tr '\n' '|')"
@@ -340,7 +341,7 @@ EOF
 
     # ---------------- Phase 2: boot 12.5.0, seed state, upgrade ----------------
     print("=== Phase 2: OldDeb 12.5.0 installed boot + apt upgrade ===", flush=True)
-    p, qerr = start_vm(["-boot", "order=c"], "up-12")
+    p, qerr = start_vm(["-boot", "order=c", "-qmp", "unix:qmp.sock,server=on,wait=off"], "up-12")
     serial = slog = None
     try:
         time.sleep(3)
@@ -403,7 +404,7 @@ EOF
     for k in ("UPDATE_RC", "UPGRADE_RC", "UPDATE_TAIL", "UPGRADE_TAIL"):
         print(f"{k}={post.get(k, '')[:2500]}", flush=True)
     check(post.get("UPDATE_RC") == "0", "apt-get update on 12.x (legacy repo) succeeded", failures)
-    check(post.get("UPGRADE_RC") == "0", "apt-get upgrade from 12.5.0 to MOTH OS 13.0.4 succeeded", failures)
+    check(post.get("UPGRADE_RC") == "0", "apt upgrade from 12.5.0 to MOTH OS 13.0.7 succeeded", failures)
 
     print("=== POST-UPGRADE CHECKS ===", flush=True)
     for k in sorted(k for k in post if k.startswith("NEW_")):
@@ -413,9 +414,9 @@ EOF
 
     check('PRETTY_NAME="MOTH OS 13 (bookworm)"' in post.get("NEW_OS_RELEASE", ""), "os-release migrated to MOTH OS 13", failures)
     for pkg in ("moth-base", "moth-desktop", "moth-browser", "moth-repo", "moth-keyring"):
-        check("install ok installed 13.0.4" in npkgs.get(pkg, ""), f"{pkg} 13.0.4 installed after upgrade", failures)
+        check("install ok installed 13.0.7" in npkgs.get(pkg, ""), f"{pkg} 13.0.7 installed after upgrade", failures)
     for pkg in ("olddeb-base", "olddeb-desktop", "olddeb-browser", "olddeb-repo"):
-        check("install ok installed 13.0.4" in npkgs.get(pkg, ""), f"transitional {pkg} 13.0.4 installed after upgrade", failures)
+        check("install ok installed 13.0.7" in npkgs.get(pkg, ""), f"transitional {pkg} 13.0.7 installed after upgrade", failures)
     check("install ok installed" not in npkgs.get("moth-tv", ""), "moth-tv is available but not installed by the base upgrade", failures)
     check(post.get("NEW_OLDEB_DIR") == "absent", "/etc/olddeb removed after migration", failures)
     check("DESKTOP=deshell" in post.get("NEW_MOTH_DESKTOP", "") and "12x-custom-desktop-marker" in post.get("NEW_MOTH_DESKTOP", ""),
@@ -424,7 +425,7 @@ EOF
           "12.x firewall.allowed migrated to /etc/moth/firewall.allowed", failures)
     check(post.get("NEW_MOTH_NFT_MARKER") == "1", "customised 12.x firewall.nft migrated to /etc/moth/firewall.nft", failures)
     check(post.get("NEW_MOTH_INSTALLED") == "present", "/etc/olddeb/installed migrated to /etc/moth/installed", failures)
-    check("moth-os/repo" in post.get("NEW_MOTH_LIST", "") and "moth-archive-keyring.gpg" in post.get("NEW_MOTH_LIST", ""),
+    check("moth.nl0.net/repo" in post.get("NEW_MOTH_LIST", "") and "moth-archive-keyring.gpg" in post.get("NEW_MOTH_LIST", ""),
           "signed /etc/apt/sources.list.d/moth.list installed", failures)
     check(post.get("NEW_OLDEB_LIST") == "absent", "old /etc/apt/sources.list.d/olddeb.list removed", failures)
     check(post.get("NEW_OLDEB_KEYRING") == "absent", "old olddeb archive keyring removed", failures)
@@ -451,10 +452,10 @@ EOF
           and post.get("NEW_BROWSER_USER") == "helium",
           "browser defaults switched from olddeb-browser.sh to moth-browser.sh / helium", failures)
     check("Helium" in post.get("NEW_HELIUM", ""), "Helium browser still installed after upgrade", failures)
-    check(post.get("NEW_APT_UPDATE_RC") == "0" and "moth-os/repo" in post.get("NEW_APT_UPDATE_TAIL", ""),
-          "signed moth-os/repo apt update succeeds after migration", failures)
-    check("Candidate: 13.0.4" in post.get("NEW_POLICY_TV", ""),
-          "moth-tv 13.0.4 is offered by the repository after the upgrade", failures)
+    check(post.get("NEW_APT_UPDATE_RC") == "0" and "moth.nl0.net/repo" in post.get("NEW_APT_UPDATE_TAIL", ""),
+          "signed moth.nl0.net/repo apt update succeeds after migration", failures)
+    check("Candidate: 13.0.7" in post.get("NEW_POLICY_TV", ""),
+          "moth-tv 13.0.7 is offered by the repository after the upgrade", failures)
     check(post.get("NEW_APT_CHECK_RC") == "0", "apt-get check is clean after upgrade", failures)
     check(post.get("NEW_DPKG_AUDIT", "").strip() == "" and post.get("NEW_DPKG_C", "").strip() == "",
           "dpkg audit/consistency checks are clean after upgrade", failures)
@@ -513,8 +514,8 @@ EOF
           "installed marker persists and /etc/olddeb is gone after reboot", failures)
     check(reboot.get("REBOOT_NFT_MARKER") == "1" and reboot.get("REBOOT_ALLOWED_MARKER") == "1",
           "migrated firewall rules persist after reboot", failures)
-    check("install ok installed 13.0.4" in reboot.get("REBOOT_BASE", ""), "moth-base remains 13.0.4 after reboot", failures)
-    check("Candidate: 13.0.4" in reboot.get("REBOOT_TV_CAND", ""), "moth-tv candidate still 13.0.4 after reboot", failures)
+    check("install ok installed 13.0.7" in reboot.get("REBOOT_BASE", ""), "moth-base remains 13.0.7 after reboot", failures)
+    check("Candidate: 13.0.7" in reboot.get("REBOOT_TV_CAND", ""), "moth-tv candidate still 13.0.7 after reboot", failures)
     has = lambda pat: any(pat in l for l in procs.splitlines())
     check(has("Xorg") and has("openbox") and has("deshell"),
           "upgraded system tty1 auto-starts Xorg + Openbox + deshell after reboot", failures)

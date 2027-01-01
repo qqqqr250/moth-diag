@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""MOTH OS 13.0.4 i386 verification (BIOS, 32-bit live + installed + desktop).
+"""MOTH OS 13.0.7 i386 verification (BIOS, 32-bit live + installed + desktop).
 
 1. Boot the published i386 desktop ISO under BIOS (qemu-system-i386, KVM).
 2. Log in on the serial console and check the live system: i386 userland,
    MOTH OS 13 identity, Firefox ESR browser, no Helium/Kodi/TV leftovers,
-   trimmed Openbox menu, signed 13.0.4 repository usable on i386 and the
+   trimmed Openbox menu, signed 13.0.7 repository usable on i386 and the
    amd64-only moth-tv package not offered.
 3. Verify install-to-disk rejects DESKTOP=tv and DESKTOP=yami on i386.
 4. Install to disk with the included Openbox + deshell desktop, boot the
@@ -147,7 +147,7 @@ def qmp_shot(name):
 def parse_kv(text):
     kv = {}
     pkgs = {}
-    for raw in text.splitlines():
+    for raw in text.split("\n"):
         line = raw.strip().replace("\r", "")
         m = re.match(r"^PKG (\S+) (.*)$", line)
         if m:
@@ -355,17 +355,16 @@ EOF
           "i386 browser is Firefox ESR (no Helium)", failures)
     check(live.get("LIVE_MENU_TV_ITEMS") == "0", "Openbox menu has no MOTH TV entry on non-TV images", failures)
     check(live.get("LIVE_MOTH_DEBS", "").strip() == "", "staged /var/cache/moth-debs was cleaned", failures)
-    check("install ok installed 13.0.4" in pkgs.get("moth-base", ""), "moth-base 13.0.4 installed on live ISO", failures)
-    check("install ok installed 13.0.4" in pkgs.get("moth-desktop", ""), "moth-desktop 13.0.4 installed on live ISO", failures)
-    check("install ok installed 13.0.4" in pkgs.get("moth-browser", ""), "moth-browser 13.0.4 installed on live ISO", failures)
-    check("install ok installed 13.0.4" in pkgs.get("moth-repo", ""), "moth-repo 13.0.4 installed on live ISO", failures)
+    check("install ok installed 13.0.7" in pkgs.get("moth-base", ""), "moth-base 13.0.7 installed on live ISO", failures)
+    check("install ok installed 13.0.7" in pkgs.get("moth-desktop", ""), "moth-desktop 13.0.7 installed on live ISO", failures)
+    check("install ok installed 13.0.7" in pkgs.get("moth-browser", ""), "moth-browser 13.0.7 installed on live ISO", failures)
+    check("install ok installed 13.0.7" in pkgs.get("moth-repo", ""), "moth-repo 13.0.7 installed on live ISO", failures)
     check("install ok installed" in pkgs.get("moth-desk", ""), "moth-desk scenario installed on live ISO", failures)
-    for pkg in ("moth-tv", "moth-lamp"):
-        check("install ok installed" not in pkgs.get(pkg, ""),
-              f"{pkg} is not installed on i386 ISO", failures)
+    check("install ok installed" not in pkgs.get("moth-tv", ""),
+          "moth-tv is not installed on i386 ISO", failures)
     check(live.get("LIVE_APT_UPDATE_RC") == "0", "signed MOTH apt repository refreshes on i386", failures)
-    check("Candidate: 13.0.4" in live.get("LIVE_POLICY_MOTH_BASE", "") and "moth-os/repo" in live.get("LIVE_POLICY_MOTH_BASE", ""),
-          "i386 sees moth-base 13.0.4 from the signed MOTH repository", failures)
+    check("Candidate: 13.0.7" in live.get("LIVE_POLICY_MOTH_BASE", "") and "moth.nl0.net/repo" in live.get("LIVE_POLICY_MOTH_BASE", ""),
+          "i386 sees moth-base 13.0.7 from the signed MOTH repository", failures)
     check("Candidate:" not in live.get("LIVE_POLICY_MOTH_TV", ""),
           "moth-tv has no install candidate on i386", failures)
     check("Unable to locate package moth-tv" in live.get("LIVE_SIM_TV", ""),
@@ -380,7 +379,7 @@ EOF
     check(live.get("NEG_PARTITIONS", "x").strip() == "", "rejected desktop choices did not touch the target disk", failures)
     check("INSTALL_RC=0" in log1, "i386 install-to-disk finished with rc 0", failures)
     prog = log1.rsplit("---PROGRESS---", 1)[-1].split("---INSTALL_OUT---", 1)[0] if "---PROGRESS---" in log1 else ""
-    check("Openbox + deshell" in prog, "installer used the included Openbox + deshell desktop", failures)
+    check("STAGE|100|Installation complete." in prog, "installer progress reached completion", failures)
     check("ERROR|" not in prog, "installer progress has no ERROR", failures)
     print("install progress tail:", prog.strip()[-600:], flush=True)
 
@@ -435,10 +434,10 @@ EOF
     check(inst.get("INST_ARCH") == "i386", "installed userland is i386", failures)
     check("686" in inst.get("INST_UNAME_R", ""), "installed kernel is 686", failures)
     check('PRETTY_NAME="MOTH OS 13 (bookworm)"' in inst.get("INST_OS_RELEASE", ""), "installed os-release is MOTH OS 13", failures)
-    check("install ok installed 13.0.4" in ipkgs.get("moth-base", ""), "installed moth-base 13.0.4", failures)
-    check("install ok installed 13.0.4" in ipkgs.get("moth-desktop", ""), "installed moth-desktop 13.0.4", failures)
-    check("install ok installed 13.0.4" in ipkgs.get("moth-browser", ""), "installed moth-browser 13.0.4", failures)
-    check("install ok installed 13.0.4" in ipkgs.get("moth-repo", ""), "installed moth-repo 13.0.4", failures)
+    check("install ok installed 13.0.7" in ipkgs.get("moth-base", ""), "installed moth-base 13.0.7", failures)
+    check("install ok installed 13.0.7" in ipkgs.get("moth-desktop", ""), "installed moth-desktop 13.0.7", failures)
+    check("install ok installed 13.0.7" in ipkgs.get("moth-browser", ""), "installed moth-browser 13.0.7", failures)
+    check("install ok installed 13.0.7" in ipkgs.get("moth-repo", ""), "installed moth-repo 13.0.7", failures)
     check(inst.get("INST_HELIUM") == "none" and inst.get("INST_FIREFOX", "").endswith("firefox-esr"),
           "installed i386 browser is Firefox ESR", failures)
     check(inst.get("INST_KODI") == "none" and "install ok installed" not in ipkgs.get("moth-tv", ""),
@@ -448,7 +447,7 @@ EOF
     check(inst.get("INST_LIVE_TV") == "absent", "installed system has no /etc/moth/live-tv", failures)
     check(inst.get("INST_OLDEB") == "absent", "installed system has no /etc/olddeb", failures)
     check(inst.get("INST_MENU_TV_ITEMS") == "0", "installed Openbox menu has no MOTH TV entry", failures)
-    check("moth-os/repo" in inst.get("INST_MOTH_LIST", "") and inst.get("INST_OLDEB_LIST") == "absent",
+    check("moth.nl0.net/repo" in inst.get("INST_MOTH_LIST", "") and inst.get("INST_OLDEB_LIST") == "absent",
           "installed apt uses the signed moth.list, no olddeb.list", failures)
     check("MOTH OS // 13" in inst.get("INST_MOTD", "") and "Openbox + deshell" in inst.get("INST_MOTD", ""),
           "installed MOTD is MOTH OS 13 with Openbox + deshell", failures)

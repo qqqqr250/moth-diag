@@ -108,7 +108,7 @@ def main():
         rc = run_script(serial, WAIT_KODI, timeout=300)
         print("live Kodi wait rc:", rc, flush=True)
         info = r"""
-echo "LIVE_DESKTOP=$(cat /etc/moth/desktop 2>/dev/null)"
+echo "LIVE_DESKTOP=$(sed -n 's/^DESKTOP=//p' /etc/moth/desktop 2>/dev/null)"
 echo "LIVE_MARKER=$(test -e /etc/moth/live-tv && echo yes || echo no)"
 echo "LIVE_TV_CONFIG=$(test -e /etc/moth/live-tv && cat /etc/moth/live-tv 2>/dev/null || true)"
 dpkg-query -W -f='PKG ${Package} ${Version} ${Status}\n' \
@@ -310,11 +310,12 @@ echo "---END_INSTALL---"
         rc = run_script(serial, WAIT_KODI, timeout=300)
         print("installed Kodi wait rc:", rc, flush=True)
         rc = run_script(serial, r"""
-echo "INSTALLED_DESKTOP=$(cat /etc/moth/desktop 2>/dev/null)"
+echo "INSTALLED_DESKTOP=$(sed -n 's/^DESKTOP=//p' /etc/moth/desktop 2>/dev/null)"
 echo "INSTALLED_LIVE_MARKER=$(test -e /etc/moth/live-tv && echo present || echo absent)"
 echo "INSTALLED_INSTALLED_MARKER=$(test -e /etc/moth/installed && echo present || echo absent)"
 dpkg-query -W -f='PKG ${Package} ${Version} ${Status}\n' moth-tv moth-base moth-desktop kodi 2>&1
 echo "SPLASH=$(test -f /home/user/.kodi/media/splash.jpg && echo yes || echo no)"
+echo "INSTALLED_KODI_LOG=$(grep -i -m1 'Starting Kodi' /home/user/.kodi/temp/kodi.log 2>/dev/null || echo no-log)"
 """, timeout=60)
         print("installed info rc:", rc, flush=True)
         time.sleep(1)
@@ -347,7 +348,7 @@ echo "SPLASH=$(test -f /home/user/.kodi/media/splash.jpg && echo yes || echo no)
     inst = {}
     for line in log2.splitlines():
         s = line.strip()
-        for key in ("INSTALLED_DESKTOP=", "INSTALLED_LIVE_MARKER=", "INSTALLED_INSTALLED_MARKER=", "SPLASH="):
+        for key in ("INSTALLED_DESKTOP=", "INSTALLED_LIVE_MARKER=", "INSTALLED_INSTALLED_MARKER=", "SPLASH=", "INSTALLED_KODI_LOG="):
             if s.startswith(key):
                 print(s[:200], flush=True)
                 inst[key] = s
@@ -366,6 +367,9 @@ echo "SPLASH=$(test -f /home/user/.kodi/media/splash.jpg && echo yes || echo no)
         ok = False
     if inst.get("SPLASH=") != "SPLASH=yes":
         print("FAIL: installed system did not seed the Kodi splash", flush=True)
+        ok = False
+    if "Starting Kodi" not in inst.get("INSTALLED_KODI_LOG=", ""):
+        print("FAIL: installed system Kodi log does not show a startup", flush=True)
         ok = False
     for pkg in ("moth-tv", "moth-base", "moth-desktop", "kodi"):
         if not any(l.strip().startswith(f"PKG {pkg} ") and "install ok installed" in l for l in log2.splitlines()):
