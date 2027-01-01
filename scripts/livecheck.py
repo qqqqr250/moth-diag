@@ -3,7 +3,9 @@ import os, sys, time, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vm_yami_repro_v2 as v2
 
-subprocess.run(["rm", "-f", "disk.qcow2", "serial.sock"], check=False)
+subprocess.run(["rm", "-f", "serial.sock"], check=False)
+if not os.path.exists("disk.qcow2"):
+    subprocess.run(["qemu-img", "create", "-f", "qcow2", "disk.qcow2", "4G"], check=True, stdout=subprocess.DEVNULL)
 cmd = [
     "qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "2", "-m", "3072",
     "-display", "none", "-vga", "std", "-usb", "-device", "usb-tablet",
