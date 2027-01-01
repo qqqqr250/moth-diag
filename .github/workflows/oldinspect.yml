@@ -1,0 +1,15 @@
+name: oldinspect
+
+on:
+  workflow_dispatch:
+
+jobs:
+  q:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download OldDeb 12.5.0 rootfs
+        run: curl -fsSL -o oldroot.tar.zst https://github.com/qqqqr250/moth-os/releases/download/v12.5.0/olddeb-12-amd64-rootfs.tar.zst
+      - name: Inspect
+        run: sudo bash scripts/oldinspect.sh
