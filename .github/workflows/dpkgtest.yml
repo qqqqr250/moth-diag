@@ -46,17 +46,17 @@ jobs:
           sudo dpkg -i dumtest_1.deb >/dev/null
           rm -rf scripts; mkdir scripts
           cat > scripts/preinst <<'EOF'
-#!/bin/sh
-dpkg-maintscript-helper rm_conffile /etc/foo.conf 2.0 dumtest -- "$@"
-EOF
+          #!/bin/sh
+          dpkg-maintscript-helper rm_conffile /etc/foo.conf 2.0 dumtest -- "$@"
+          EOF
           cat > scripts/postinst <<'EOF'
-#!/bin/sh
-dpkg-maintscript-helper rm_conffile /etc/foo.conf 2.0 dumtest -- "$@"
-EOF
+          #!/bin/sh
+          dpkg-maintscript-helper rm_conffile /etc/foo.conf 2.0 dumtest -- "$@"
+          EOF
           cat > scripts/postrm <<'EOF'
-#!/bin/sh
-dpkg-maintscript-helper rm_conffile /etc/foo.conf 2.0 dumtest -- "$@"
-EOF
+          #!/bin/sh
+          dpkg-maintscript-helper rm_conffile /etc/foo.conf 2.0 dumtest -- "$@"
+          EOF
           mkv2
           sudo dpkg -i dumtest_2.deb
           echo "conffiles B:"; dpkg-query -W -f='${Conffiles}\n' dumtest || true
