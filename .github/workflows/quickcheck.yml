@@ -1,0 +1,18 @@
+name: quickcheck
+
+on:
+  workflow_dispatch:
+
+jobs:
+  q:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download rootfs
+        run: |
+          curl -fsSL -o rootfs.tar.zst https://github.com/qqqqr250/moth-os/releases/download/v13.0.7/moth-13-amd64-rootfs.tar.zst
+          mkdir -p /tmp/r
+          sudo tar --zstd -xf rootfs.tar.zst -C /tmp/r
+      - name: Run quick checks
+        run: sudo bash scripts/quickcheck.sh
