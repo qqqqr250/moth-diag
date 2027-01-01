@@ -5,8 +5,7 @@
    boot the installed OldDeb system and record its 12.x state.
 2. Enable the legacy 12.x apt source (if not already present), seed the 12.x
    state markers (firewall ruleset, allowed list, desktop, installed), then run
-   the documented `sudo apt update && sudo apt upgrade` using the apt CLI
-   (which installs new dependency packages, unlike apt-get upgrade).
+   the documented `sudo apt update && sudo apt full-upgrade`.
 3. Verify the upgrade reached 13.0.7, all transitional olddeb-* packages are
    present, state migrated to /etc/moth, old apt/keyring/profile/xinit files
    were cleaned up, the signed repository key still verifies, and the
@@ -187,7 +186,7 @@ set +e
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -o Acquire::Retries=3 > /tmp/update.log 2>&1
 echo "UPDATE_RC=$?"
-apt -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade > /tmp/upgrade.log 2>&1
+apt -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade > /tmp/upgrade.log 2>&1
 echo "UPGRADE_RC=$?"
 echo "UPDATE_TAIL=$(tail -n 8 /tmp/update.log | tr '\n' '|')"
 echo "UPGRADE_TAIL=$(tail -n 30 /tmp/upgrade.log | tr '\n' '|')"
@@ -349,7 +348,7 @@ EOF
         login(serial, PASSWORD)
         print("installed 12.5 serial login ok", flush=True)
         run_root_script(serial, OLD_CHECKS, timeout=120)
-        print("running apt update && apt upgrade ...", flush=True)
+        print("running apt update && apt full-upgrade ...", flush=True)
         run_root_script(serial, UPGRADE_SCRIPT, timeout=2400)
         print("upgrade command finished", flush=True)
         run_root_script(serial, POST_UPGRADE, timeout=300)
@@ -404,7 +403,7 @@ EOF
     for k in ("UPDATE_RC", "UPGRADE_RC", "UPDATE_TAIL", "UPGRADE_TAIL"):
         print(f"{k}={post.get(k, '')[:2500]}", flush=True)
     check(post.get("UPDATE_RC") == "0", "apt-get update on 12.x (legacy repo) succeeded", failures)
-    check(post.get("UPGRADE_RC") == "0", "apt upgrade from 12.5.0 to MOTH OS 13.0.7 succeeded", failures)
+    check(post.get("UPGRADE_RC") == "0", "apt full-upgrade from 12.5.0 to MOTH OS 13.0.7 succeeded", failures)
 
     print("=== POST-UPGRADE CHECKS ===", flush=True)
     for k in sorted(k for k in post if k.startswith("NEW_")):
