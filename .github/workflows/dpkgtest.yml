@@ -1,0 +1,73 @@
+name: dpkgtest
+
+on:
+  workflow_dispatch:
+
+jobs:
+  q:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Test conffile removal status behavior
+        run: |
+          set -eux
+          dpkg --version | head -n1
+          mkv1() {
+            rm -rf pkg; mkdir -p pkg/DEBIAN pkg/etc
+            printf 'Package: dumtest\nVersion: 1\nArchitecture: all\nMaintainer: T <t@t>\nDescription: t\n' > pkg/DEBIAN/control
+            echo 'hello' > pkg/etc/foo.conf
+            echo other > pkg/etc/other.conf
+            printf '/etc/foo.conf\n/etc/other.conf\n' > pkg/DEBIAN/conffiles
+            dpkg-deb --build --root-owner-group pkg dumtest_1.deb >/dev/null
+          }
+          mkv2() {
+            rm -rf pkg; mkdir -p pkg/DEBIAN
+            printf 'Package: dumtest\nVersion: 2\nArchitecture: all\nMaintainer: T <t@t>\nDescription: t\n' > pkg/DEBIAN/control
+            for s in preinst postinst prerm postrm; do
+              if [ -f "scripts/$s" ]; then
+                install -m 755 "scripts/$s" "pkg/DEBIAN/$s"
+              fi
+            done
+            dpkg-deb --build --root-owner-group pkg dumtest_2.deb >/dev/null
+          }
+          echo "=== case A: v2 preinst removes foo, leaves other ==="
+          mkv1
+          sudo dpkg -i dumtest_1.deb >/dev/null
+          rm -rf scripts; mkdir scripts
+          printf '#!/bin/sh\nrm -f /etc/foo.conf\n' > scripts/preinst
+          mkv2
+          sudo dpkg -i dumtest_2.deb >/dev/null
+          echo "conffiles A:"; dpkg-query -W -f='${Conffiles}\n' dumtest || true
+          ls -l /etc/foo.conf /etc/other.conf 2>&1 || true
+          dpkg-query -W -f='${Conffiles}\n' dumtest | grep -q other && echo "other still registered"
+          echo "=== case B: helper preinst+postinst on unmodified ==="
+          sudo dpkg --purge dumtest >/dev/null 2>&1 || true
+          mkv1
+          sudo dpkg -i dumtest_1.deb >/dev/null
+          rm -rf scripts; mkdir scripts
+          cat > scripts/preinst <<'EOF'
+#!/bin/sh
+dpkg-maintscript-helper rm_conffile /etc/foo.conf 2.0 dumtest -- "$@"
+EOF
+          cat > scripts/postinst <<'EOF'
+#!/bin/sh
+dpkg-maintscript-helper rm_conffile /etc/foo.conf 2.0 dumtest -- "$@"
+EOF
+          cat > scripts/postrm <<'EOF'
+#!/bin/sh
+dpkg-maintscript-helper rm_conffile /etc/foo.conf 2.0 dumtest -- "$@"
+EOF
+          mkv2
+          sudo dpkg -i dumtest_2.deb
+          echo "conffiles B:"; dpkg-query -W -f='${Conffiles}\n' dumtest || true
+          ls -l /etc/foo.conf* /etc/other.conf 2>&1 || true
+          echo "=== case C: helper on modified ==="
+          sudo dpkg --purge dumtest >/dev/null 2>&1 || true
+          mkv1
+          sudo dpkg -i dumtest_1.deb >/dev/null
+          echo changed > /etc/foo.conf
+          sudo dpkg -i dumtest_2.deb
+          echo "conffiles C:"; dpkg-query -W -f='${Conffiles}\n' dumtest || true
+          ls -l /etc/foo.conf* 2>&1 || true
+          echo "=== case D: helper package explicit other, called from dummy ==="
+          sudo dpkg --purge dumtest >/dev/null 2>&1 || true
