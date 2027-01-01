@@ -15,7 +15,7 @@ jobs:
           sudo apt-get install -y -qq qemu-system-x86 qemu-utils socat python3-pexpect python3-pil >/dev/null
       - name: Download OldDeb 12.5.0 amd64 desktop ISO
         run: curl -fsSL -o old.iso https://github.com/qqqqr250/moth-os/releases/download/v12.5.0/olddeb-12-amd64-desktop.iso
-      - name: Verify OldDeb 12.5.0 -> MOTH OS 13.0.7 apt upgrade and reboot
+      - name: Verify OldDeb 12.5.0 -> MOTH OS 13.0.8 apt upgrade and reboot
         run: |
           sudo chmod 666 /dev/kvm
           python3 scripts/vm_upgrade_verify.py

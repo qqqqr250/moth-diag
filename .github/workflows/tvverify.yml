@@ -13,9 +13,9 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-system-x86 qemu-utils socat python3-pexpect python3-pil >/dev/null
-      - name: Download TV ISO (13.0.7)
-        run: curl -fsSL -o moth.iso https://github.com/qqqqr250/moth-os/releases/download/v13.0.7/moth-13-amd64-tv.iso
-      - name: Verify MOTH OS 13.0.7 TV in QEMU (live auto-start, exit, relaunch, offline install)
+      - name: Download TV ISO (13.0.8)
+        run: curl -fsSL -o moth.iso https://github.com/qqqqr250/moth-os/releases/download/v13.0.8/moth-13-amd64-tv.iso
+      - name: Verify MOTH OS 13.0.8 TV in QEMU (live auto-start, exit, relaunch, offline install)
         run: |
           sudo chmod 666 /dev/kvm
           python3 scripts/vm_tv_verify.py

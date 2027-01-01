@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the patched sway (1.7-6+moth2) shipped in the MOTH OS 13.0.7 ISO.
+"""Verify the patched sway (1.7-6+moth2) shipped in the MOTH OS 13.0.8 ISO.
 
 Installs MOTH OS from the downloaded ISO with the Yami desktop (en_US / us),
 checks the installer put the patched sway package in place, boots into the
@@ -152,7 +152,7 @@ state
 
     ok = True
     if "sway_version=1.7-6+moth2" not in log1:
-        print("FAIL: MOTH OS 13.0.7 did not install patched sway 1.7-6+moth2", flush=True)
+        print("FAIL: MOTH OS 13.0.8 did not install patched sway 1.7-6+moth2", flush=True)
         ok = False
     if len(st) < 6:
         print(f"FAIL: expected 6 keyboard states, saw {len(st)}", flush=True)
