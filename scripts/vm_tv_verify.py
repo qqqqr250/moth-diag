@@ -318,10 +318,43 @@ echo "SPLASH=$(test -f /home/user/.kodi/media/splash.jpg && echo yes || echo no)
 echo "INSTALLED_KODI_LOG=$(grep -i -m1 'Starting Kodi' /home/user/.kodi/temp/kodi.log 2>/dev/null || echo no-log)"
 """, timeout=60)
         print("installed info rc:", rc, flush=True)
+        rc = run_script(serial, r"""
+echo "===INSTALLED_KODI_LOG_TAIL==="
+tail -n 140 /home/user/.kodi/temp/kodi.log 2>/dev/null || true
+echo "===INSTALLED_KODI_FILES==="
+ls -la /home/user/.kodi /home/user/.kodi/temp 2>/dev/null || true
+echo "===INSTALLED_CRASH_LOGS==="
+for f in /home/user/.kodi/temp/kodi_crashlog*.log; do [ -f "$f" ] && tail -n 120 "$f"; done 2>/dev/null || true
+echo "===INSTALLED_XORG_TAIL==="
+tail -n 60 /home/user/.local/share/xorg/Xorg.0.log 2>/dev/null || true
+""", timeout=60)
+        print("installed log capture rc:", rc, flush=True)
         time.sleep(1)
         try:
             qmp = v2.QMP("qmp.sock")
             qmp.shot("tv_installed_kodi")
+        except Exception:
+            import traceback
+            traceback.print_exc()
+        # Try a manual launch from the serial login to see whether the session
+        # or the installed Kodi profile is what makes autostart exit.
+        rc = run_script(serial, r"""
+export DISPLAY=:0 XAUTHORITY=/home/user/.Xauthority
+nohup moth-tv-kodi >/tmp/manual-kodi.log 2>&1 &
+sleep 15
+echo "===MANUAL_KODI_PROCS==="
+ps -eo pid,user,comm,args | grep -E '[X]org|[o]penbox|[d]eshell|[k]odi|moth-tv-kodi' || true
+echo "===MANUAL_KODI_LOG==="
+tail -n 60 /tmp/manual-kodi.log 2>/dev/null || true
+echo "===INSTALLED_KODI_LOG_TAIL2==="
+tail -n 80 /home/user/.kodi/temp/kodi.log 2>/dev/null || true
+""", timeout=60)
+        print("installed manual launch rc:", rc, flush=True)
+        time.sleep(1)
+        try:
+            if qmp is None:
+                qmp = v2.QMP("qmp.sock")
+            qmp.shot("tv_installed_manual")
         except Exception:
             import traceback
             traceback.print_exc()
