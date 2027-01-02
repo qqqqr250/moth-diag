@@ -1,0 +1,37 @@
+name: fwtest
+
+on:
+  workflow_dispatch:
+
+jobs:
+  q:
+    runs-on: ubuntu-24.04
+    container: debian:bookworm
+    timeout-minutes: 15
+    steps:
+      - name: Simulate 12.5.0 -> 13.0.8 firewall migration
+        run: |
+          set -eux
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq curl dpkg ca-certificates >/dev/null
+          curl -fsSL -o old.deb https://raw.githubusercontent.com/qqqqr250/olddeb/080f9ea/docs/repo/olddeb-base_12.5.0_all.deb
+          curl -fsSL -o new.deb https://moth.nl0.net/repo/olddeb-base_13.0.8_all.deb
+          curl -fsSL -o moth.deb https://moth.nl0.net/repo/moth-base_13.0.8_all.deb
+          mkdir -p /etc/olddeb
+          printf '#!/usr/sbin/nft -f\n# default\n' > /etc/olddeb/firewall.nft
+          dpkg --force-depends -i old.deb >/tmp/old.log 2>&1 || true
+          printf '\n# 12x-custom-firewall-marker\n' >> /etc/olddeb/firewall.nft
+          echo "=== before upgrade ==="
+          ls -la /etc/olddeb /etc/moth 2>&1 || true
+          dpkg --force-depends -i new.deb moth.deb >/tmp/up.log 2>&1 || { cat /tmp/up.log; exit 1; }
+          echo "=== upgrade log ==="
+          cat /tmp/up.log
+          echo "=== after upgrade ==="
+          ls -la /etc/olddeb /etc/moth 2>&1 || true
+          echo "=== target marker ==="
+          grep -c 12x-custom-firewall-marker /etc/moth/firewall.nft || true
+          echo "=== conffiles olddeb-base ==="
+          dpkg-query -W -f='${Conffiles}\n' olddeb-base || true
+          echo "=== moth-base files ==="
+          ls -la /usr/lib/moth/migrate-olddeb-firewall /usr/share/moth/firewall.nft.default || true
